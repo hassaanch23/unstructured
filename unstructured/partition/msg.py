@@ -18,6 +18,7 @@ from unstructured.partition.common.metadata import (
     get_last_modified_date,
     is_attachment_element,
     mark_as_attachment_element,
+    new_attachment_id,
     set_attachment_element_source,
 )
 from unstructured.partition.html import partition_html
@@ -55,8 +56,8 @@ def partition_msg(
     Notes
     -----
     The plain-text body is used when the HTML body is missing or produces no elements. HTML-only
-    options, including `skip_headers_and_footers`, do not filter the plain-text body, so it can
-    contain text that was removed from an HTML header or footer.
+    options, including `skip_headers_and_footers` and `skip_strikethrough`, do not filter the
+    plain-text body, so it can include text from a removed header, footer or struck-through passage.
     """
     opts = MsgPartitionerOptions(
         file=file,
@@ -349,11 +350,12 @@ class _AttachmentPartitioner:
                 )
                 return
 
+            attachment_id = new_attachment_id()
             for e in elements:
                 # Preserve nested attachments' immediate parent, including an unknown name.
                 if not is_attachment_element(e):
                     e.metadata.attached_to_filename = self._opts.metadata_file_path
-                    mark_as_attachment_element(e)
+                    mark_as_attachment_element(e, attachment_id)
                 set_attachment_element_source(
                     e, self._opts.partitioning_kwargs.get("data_source_metadata")
                 )
